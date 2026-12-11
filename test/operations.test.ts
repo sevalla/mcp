@@ -30,8 +30,8 @@ const UUID = '12345678-1234-4123-8123-123456789abc'
 
 describe('operation snapshot', () => {
   it('contains every operation of the v3 API exactly once', () => {
-    strictEqual(OPERATIONS.length, 253)
-    strictEqual(new Set(OPERATIONS.map((o) => o.id)).size, 253)
+    strictEqual(OPERATIONS.length, 264)
+    strictEqual(new Set(OPERATIONS.map((o) => o.id)).size, 264)
     for (const o of OPERATIONS) {
       ok(o.path.startsWith('/'), o.id)
       ok(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].includes(o.method), o.id)
@@ -153,7 +153,7 @@ describe('classification', () => {
     for (const o of OPERATIONS.filter((x) => isExecutable(x))) {
       counts[o.class] = (counts[o.class] ?? 0) + 1
     }
-    deepStrictEqual(counts, { read: 63, create: 13, update: 74, delete: 31 })
+    deepStrictEqual(counts, { read: 68, create: 13, update: 80, delete: 31 })
     strictEqual(OPERATIONS.filter((o) => o.dedicatedTool).length, 69)
   })
 
