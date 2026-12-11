@@ -725,14 +725,14 @@
           },
           "allow_deploy_paths": {
             "type": "array",
-            "description": "Glob patterns for file paths that trigger a deployment. When set, only commits touching these paths trigger auto deploy. Mutually exclusive with ignore_deploy_paths.",
+            "description": "Glob patterns for file paths that trigger a deployment. When set, only commits touching these paths trigger auto deploy. Mutually exclusive with ignore_deploy_paths. At most 50 patterns of up to 200 …",
             "items": {
               "type": "string"
             }
           },
           "ignore_deploy_paths": {
             "type": "array",
-            "description": "Glob patterns for file paths to exclude from deployment triggers. Commits that only touch ignored paths will not trigger auto deploy. Mutually exclusive with allow_deploy_paths.",
+            "description": "Glob patterns for file paths to exclude from deployment triggers. Commits that only touch ignored paths will not trigger auto deploy. Mutually exclusive with allow_deploy_paths. At most 50 patterns o…",
             "items": {
               "type": "string"
             }
@@ -1320,6 +1320,41 @@
             "maximum": 5000
           }
         },
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "Application identifier",
+          "schema": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        {
+          "name": "deployment_id",
+          "in": "path",
+          "required": true,
+          "description": "Deployment identifier",
+          "schema": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        }
+      ],
+      "body": null,
+      "bodyRequired": false,
+      "permissions": ["APP:READ"]
+    },
+    {
+      "id": "getApplicationDeploymentMetricsV3",
+      "method": "GET",
+      "path": "/applications/{id}/deployments/{deployment_id}/metrics",
+      "tag": "Applications",
+      "summary": "Get application deployment build metrics",
+      "description": "Retrieve the memory, CPU and network a deployment's build used, measured every 20 seconds from the start of the build until the deployment finished (or until now while it is still running), together with the build's memory and CPU limits. `out_of_memory` tells you whether the build ran out of memory, which often fails a build with an unclear error. Measurements are kept for one month: older deplo…",
+      "params": [
         {
           "name": "id",
           "in": "path",
@@ -2120,7 +2155,7 @@
       "path": "/applications/{id}/ip-restriction",
       "tag": "Applications",
       "summary": "Update IP restriction",
-      "description": "Update the IP restriction configuration for an application. Sets the restriction type (allow or deny), enables or disables it, and updates the list of IP addresses or CIDR ranges. When type is `allow`, only the listed IPs can access the application. When type is `deny`, the listed IPs are blocked. Returns the updated restriction state.",
+      "description": "Update the IP restriction configuration for an application. Sets the restriction type (allow or deny), enables or disables it, and updates the list of IP addresses or CIDR ranges. When type is `allow`, only the listed IPs can access the application and every other visitor gets a 403. When type is `deny`, the listed IPs get a 403. The restriction covers every domain of the application and applies …",
       "params": [
         {
           "name": "id",
@@ -2148,7 +2183,7 @@
           },
           "ip_list": {
             "type": "array",
-            "description": "List of IP addresses or CIDR ranges to include in the restriction",
+            "description": "List of IP addresses or CIDR ranges to include in the restriction, at most 500 entries. IPv4 addresses are written as four decimal numbers without leading zeros (`203.0.113.7`), IPv6 addresses in hex…",
             "maxItems": 500,
             "items": {
               "type": "string",
@@ -2167,7 +2202,7 @@
       "path": "/applications/{id}/maintenance-mode",
       "tag": "Applications",
       "summary": "Get maintenance mode",
-      "description": "Retrieve the maintenance mode configuration for an application. Returns whether maintenance mode is active and the URL of the custom maintenance page, if one is set. If maintenance mode has never been configured, returns a default state with `is_enabled` false and `page_url` null.",
+      "description": "Retrieve the maintenance mode configuration for an application. Returns whether maintenance mode is switched on and the URL of the custom maintenance page, if one is set. If maintenance mode has never been configured, returns a default state with `is_enabled` false and `page_url` null.",
       "params": [
         {
           "name": "id",
@@ -2191,7 +2226,7 @@
       "path": "/applications/{id}/maintenance-mode",
       "tag": "Applications",
       "summary": "Update maintenance mode",
-      "description": "Turn maintenance mode on or off for an application and optionally set a custom maintenance page URL. While enabled, every request to every domain of the application gets the maintenance page with status 503 and a Retry-After header instead of reaching the application. There are no path, method or visitor exceptions, and IP restrictions still apply first. The application keeps running and deployme…",
+      "description": "Turn maintenance mode on or off for an application and optionally set a custom maintenance page URL. While enabled, every request to every domain of the application gets the maintenance page with status 503 and a Retry-After header instead of reaching the application. There are no path, method or visitor exceptions, and IP restrictions still apply first. Requests that reach the application throug…",
       "params": [
         {
           "name": "id",
@@ -2214,7 +2249,7 @@
           },
           "page_url": {
             "type": "string",
-            "description": "HTTPS URL of a page to serve as the maintenance page, for example a Sevalla static site. The edge fetches the page body and serves it on every domain of the application with status 503, so visitors n…",
+            "description": "HTTPS URL of a page to serve as the maintenance page, for example a Sevalla static site or another Sevalla application. The content of the page is served on every domain of the application with statu…",
             "maxLength": 2048,
             "nullable": true
           }
@@ -5095,7 +5130,7 @@
       "path": "/databases/{id}",
       "tag": "Databases",
       "summary": "Get database",
-      "description": "Retrieve the full details of a database including connection hostnames, TLS settings with the CA certificate, cluster information, and current status.",
+      "description": "Retrieve the full details of a database including connection hostnames, TLS settings with the CA certificate and the key algorithms of the CA and server certificates, the state of a certificate replacement, cluster information, and current status.",
       "params": [
         {
           "name": "id",
@@ -6443,6 +6478,126 @@
       "permissions": ["DATABASE:UPDATE"]
     },
     {
+      "id": "cancelDatabaseTlsCaReplacementV3",
+      "method": "POST",
+      "path": "/databases/{id}/tls/ca-replacement/cancel",
+      "tag": "Databases",
+      "summary": "Cancel the database CA certificate replacement",
+      "description": "Drops the new CA before it was used. Afterwards the state is `current` and `tls_ca_certificate` holds only the old CA again. The database keeps serving the same certificate. If `tls_ca_replacement.create_restarts_database` is true, a platform update is waiting for this database: it goes out with this step and restarts the database once. Allowed only in state `ready`: after a switch, switch back f…",
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "Database identifier",
+          "schema": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        }
+      ],
+      "body": null,
+      "bodyRequired": false,
+      "permissions": ["DATABASE:UPDATE"]
+    },
+    {
+      "id": "createDatabaseTlsCaReplacementV3",
+      "method": "POST",
+      "path": "/databases/{id}/tls/ca-replacement/create",
+      "tag": "Databases",
+      "summary": "Create a new database CA certificate",
+      "description": "First step of replacing the TLS certificates of a database. Creates a new CA next to the one in use. The database keeps serving its current certificate, so nothing changes for connected clients. Afterwards `tls_ca_replacement.state` is `ready`, `pending_ca` holds the new CA and `tls_ca_certificate` is a bundle of both CAs: roll it out to your clients before you switch. If `tls_ca_replacement.crea…",
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "Database identifier",
+          "schema": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        }
+      ],
+      "body": null,
+      "bodyRequired": false,
+      "permissions": ["DATABASE:UPDATE"]
+    },
+    {
+      "id": "finishDatabaseTlsCaReplacementV3",
+      "method": "POST",
+      "path": "/databases/{id}/tls/ca-replacement/finish",
+      "tag": "Databases",
+      "summary": "Finish the database CA certificate replacement",
+      "description": "Last step: removes the old CA for good. Afterwards the state is `current`, `tls_ca_certificate` holds only the new CA and switching back is no longer possible. The database keeps serving the same certificate. If `tls_ca_replacement.create_restarts_database` is true, a platform update is waiting for this database: it goes out with this step and restarts the database once. Allowed only in state `sw…",
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "Database identifier",
+          "schema": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        }
+      ],
+      "body": null,
+      "bodyRequired": false,
+      "permissions": ["DATABASE:UPDATE"]
+    },
+    {
+      "id": "switchDatabaseTlsCaReplacementV3",
+      "method": "POST",
+      "path": "/databases/{id}/tls/ca-replacement/switch",
+      "tag": "Databases",
+      "summary": "Switch the database to the new CA certificate",
+      "description": "Makes the database serve a certificate signed by the new CA. Clients that verify the server and do not trust the new CA yet can no longer connect, so update them first. `tls_ca_replacement.switch_impact` tells whether the database restarts for this (`restart`) or picks the certificate up with open connections kept (`none`); a waiting platform update is already counted in it. The switch is checked…",
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "Database identifier",
+          "schema": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        }
+      ],
+      "body": null,
+      "bodyRequired": false,
+      "permissions": ["DATABASE:UPDATE"]
+    },
+    {
+      "id": "switchBackDatabaseTlsCaReplacementV3",
+      "method": "POST",
+      "path": "/databases/{id}/tls/ca-replacement/switch-back",
+      "tag": "Databases",
+      "summary": "Switch the database back to the previous CA certificate",
+      "description": "Undoes a switch: the database serves a certificate signed by the old CA again and the state returns to `ready`. Use it when a client turns out not to trust the new CA. It has the same impact as the switch (`tls_ca_replacement.switch_impact`) and is checked the same way. Allowed only in state `switched`, before the replacement is finished. The operation is asynchronous: the database status is `upd…",
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "Database identifier",
+          "schema": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        }
+      ],
+      "body": null,
+      "bodyRequired": false,
+      "permissions": ["DATABASE:UPDATE"]
+    },
+    {
       "id": "enableDatabaseTlsV3",
       "method": "POST",
       "path": "/databases/{id}/tls/enable",
@@ -6641,7 +6796,7 @@
       "path": "/git/providers",
       "tag": "Git",
       "summary": "List Git providers",
-      "description": "Retrieve available Git providers (GitHub, Bitbucket, GitLab) with the URL to open in a browser to connect each one. GitHub also includes a settings_url for managing repository access permissions.",
+      "description": "Retrieve available Git providers (GitHub, Bitbucket, GitLab) with the URL to open in a browser to connect each one: the company's Git connections page in the dashboard, where owners and admins connect GitHub organizations and share GitLab and Bitbucket repositories with the company. GitHub also includes a settings_url that opens the GitHub app's installation settings, where the repositories it ca…",
       "params": [],
       "body": null,
       "bodyRequired": false
@@ -6689,15 +6844,15 @@
       "path": "/load-balancers",
       "tag": "Load balancers",
       "summary": "Create load balancer",
-      "description": "Create a new load balancer. The load balancer is created with no destinations - add them separately using the create destination endpoint.",
+      "description": "Create a new load balancer. The load balancer is created with no destinations - add them separately using the create destination endpoint. Its system domain (`<name>.sevalla.net`) is set up in the background and shows up in the domains list a few seconds after the response.",
       "params": [],
       "body": {
         "type": "object",
         "properties": {
           "display_name": {
             "type": "string",
-            "description": "Human-readable name for the load balancer. Must be between 2 and 64 characters.",
-            "minLength": 2,
+            "description": "Human-readable name for the load balancer. Must be between 3 and 64 characters.",
+            "minLength": 3,
             "maxLength": 64
           },
           "type": {
@@ -6747,7 +6902,7 @@
       "path": "/load-balancers/{id}",
       "tag": "Load balancers",
       "summary": "Update load balancer",
-      "description": "Update one or more properties of an existing load balancer. Only include the fields you want to change - omitted fields are left unchanged.",
+      "description": "Update one or more properties of an existing load balancer. Only include the fields you want to change - omitted fields are left unchanged. Use `failover` to set the health rules that take a failing destination out of rotation; mark standby destinations with `is_backup` when you add them.",
       "params": [
         {
           "name": "id",
@@ -6766,8 +6921,8 @@
         "properties": {
           "display_name": {
             "type": "string",
-            "description": "Human-readable name shown in the dashboard and API responses",
-            "minLength": 2,
+            "description": "Human-readable name shown in the dashboard and API responses. Must be between 3 and 64 characters.",
+            "minLength": 3,
             "maxLength": 64
           },
           "type": {
@@ -6780,6 +6935,71 @@
             "description": "Identifier of the project to group this load balancer under. Set to `null` to remove from a project.",
             "format": "uuid",
             "nullable": true
+          },
+          "failover": {
+            "type": "object",
+            "description": "Failover settings. The whole object replaces the stored one; omit it to keep the current settings. Changes usually reach the edge within a minute.",
+            "properties": {
+              "enabled": {
+                "type": "boolean",
+                "description": "Whether failover is active. Set to `false` to save rules without applying them. Enabling needs at least one rule."
+              },
+              "rules": {
+                "type": "array",
+                "description": "Health rules evaluated per destination, at most 10. The full list replaces the stored one.",
+                "maxItems": 10,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "description": "Identifier of the rule, unique within the load balancer. Generated when omitted; send it back so the rule keeps its identifier when you edit the rules. `built-in` is reserved.",
+                      "minLength": 1,
+                      "maxLength": 64
+                    },
+                    "mode": {
+                      "type": "string",
+                      "description": "What the rule does when it trips. `OBSERVE` - evaluates the rule without changing traffic, to try a rule out before enforcing it. `ENFORCE` - takes the failing destination out of rotation until it re…",
+                      "enum": ["OBSERVE", "ENFORCE"]
+                    },
+                    "metric": {
+                      "type": "string",
+                      "description": "What the rule measures per destination. `STATUS_SHARE` - share of requests whose outcome matches `match`. `SLOW_SHARE` - share of requests that took longer than `slower_than_ms` to send response head…",
+                      "enum": ["STATUS_SHARE", "SLOW_SHARE"]
+                    },
+                    "match": {
+                      "type": "array",
+                      "description": "Outcomes counted by a `STATUS_SHARE` rule: a status code from 100 to 599 (`503`), a status class (`1xx` to `5xx`) or `unreachable` for a destination that could not be reached. Required for `STATUS_SH…",
+                      "minItems": 1,
+                      "maxItems": 20,
+                      "items": {
+                        "type": "string"
+                      },
+                      "nullable": true
+                    },
+                    "slower_than_ms": {
+                      "type": "number",
+                      "description": "Latency threshold in milliseconds for a `SLOW_SHARE` rule: one of 250, 500, 1000, 2000, 3000, 5000, 10000, 30000. Required for `SLOW_SHARE`, null or omitted for `STATUS_SHARE`.",
+                      "enum": [250, 500, 1000, 2000, 3000, 5000, 10000, 30000],
+                      "nullable": true
+                    },
+                    "above_pct": {
+                      "type": "number",
+                      "description": "The rule trips when the measured share is at or above this percentage, from 1 to 100",
+                      "minimum": 1,
+                      "maximum": 100
+                    },
+                    "window_s": {
+                      "type": "number",
+                      "description": "Time window in seconds over which the share is measured: 60, 300, 900 or 3600",
+                      "enum": [60, 300, 900, 3600]
+                    }
+                  },
+                  "required": ["mode", "metric", "above_pct", "window_s"]
+                }
+              }
+            },
+            "required": ["enabled", "rules"]
           }
         }
       },
@@ -6792,7 +7012,7 @@
       "path": "/load-balancers/{id}",
       "tag": "Load balancers",
       "summary": "Delete load balancer",
-      "description": "Permanently delete a load balancer and all its destinations. This operation is irreversible.",
+      "description": "Permanently delete a load balancer and all its destinations. Its domains are removed in the background shortly after the response. This operation is irreversible.",
       "params": [
         {
           "name": "id",
@@ -6864,7 +7084,7 @@
       "path": "/load-balancers/{id}/destinations",
       "tag": "Load balancers",
       "summary": "Create load balancer destination",
-      "description": "Add a new destination to a load balancer. The destination starts enabled and will immediately begin receiving traffic according to the load balancer routing type.",
+      "description": "Add a new destination to a load balancer. The destination starts enabled and will immediately begin receiving traffic according to the load balancer routing type, unless it is added as a backup (`is_backup`).",
       "params": [
         {
           "name": "id",
@@ -6893,13 +7113,14 @@
           },
           "weight": {
             "type": "integer",
-            "description": "Traffic weight for weighted routing. Higher values receive proportionally more traffic.",
+            "description": "Traffic weight for weighted routing, from 0 to 100. Higher values receive proportionally more traffic. Defaults to 0.",
             "minimum": 0,
-            "maximum": 10000
+            "maximum": 100
           },
           "url": {
             "type": "string",
-            "description": "External URL, required when service_type is EXTERNAL"
+            "description": "External URL, required when service_type is EXTERNAL. For the other types the URL of the service is used, and this value only when the service has no domain",
+            "format": "uri"
           },
           "latitude": {
             "type": "number",
@@ -6912,9 +7133,114 @@
             "description": "Geographic longitude for GEO routing",
             "minimum": -180,
             "maximum": 180
+          },
+          "is_backup": {
+            "type": "boolean",
+            "description": "Add the destination as a backup. A backup gets no traffic while any primary (non-backup) destination is enabled. With failover enabled, backups also take over when every primary has been taken out of…"
           }
         },
         "required": ["service_type"]
+      },
+      "bodyRequired": true,
+      "permissions": ["LOAD_BALANCER:UPDATE"]
+    },
+    {
+      "id": "getLoadBalancerDestinationV3",
+      "method": "GET",
+      "path": "/load-balancers/{id}/destinations/{destination_id}",
+      "tag": "Load balancers",
+      "summary": "Get load balancer destination",
+      "description": "Retrieve a single destination of a load balancer.",
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "Load balancer identifier",
+          "schema": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        {
+          "name": "destination_id",
+          "in": "path",
+          "required": true,
+          "description": "Destination identifier",
+          "schema": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        }
+      ],
+      "body": null,
+      "bodyRequired": false,
+      "permissions": ["LOAD_BALANCER:READ"]
+    },
+    {
+      "id": "updateLoadBalancerDestinationV3",
+      "method": "PATCH",
+      "path": "/load-balancers/{id}/destinations/{destination_id}",
+      "tag": "Load balancers",
+      "summary": "Update load balancer destination",
+      "description": "Change the weight, URL, coordinates or backup flag of a destination. Only include the fields you want to change - omitted fields are left unchanged, except that the URL of a service destination is taken again from the active domain of its service, or stays as stored when it has none. The service a destination points to cannot be changed: delete the destination and add a new one instead. Use the t…",
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "Load balancer identifier",
+          "schema": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        {
+          "name": "destination_id",
+          "in": "path",
+          "required": true,
+          "description": "Destination identifier",
+          "schema": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        }
+      ],
+      "body": {
+        "type": "object",
+        "properties": {
+          "weight": {
+            "type": "integer",
+            "description": "Traffic weight for weighted routing, from 0 to 100. Higher values receive proportionally more traffic.",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "url": {
+            "type": "string",
+            "description": "New URL of an EXTERNAL destination. For the other types the URL of the service is used, and this value only when the service has no domain.",
+            "format": "uri"
+          },
+          "latitude": {
+            "type": "number",
+            "description": "Geographic latitude for GEO routing",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "longitude": {
+            "type": "number",
+            "description": "Geographic longitude for GEO routing",
+            "minimum": -180,
+            "maximum": 180
+          },
+          "is_backup": {
+            "type": "boolean",
+            "description": "Make the destination a backup (`true`) or a primary (`false`). A backup gets no traffic while any primary destination is enabled. With failover enabled, backups also take over when every primary has …"
+          }
+        }
       },
       "bodyRequired": true,
       "permissions": ["LOAD_BALANCER:UPDATE"]
@@ -7302,6 +7628,88 @@
       "body": null,
       "bodyRequired": false,
       "permissions": ["LOAD_BALANCER:UPDATE"]
+    },
+    {
+      "id": "getLoadBalancerHealthV3",
+      "method": "GET",
+      "path": "/load-balancers/{id}/health",
+      "tag": "Load balancers",
+      "summary": "Get load balancer destination health",
+      "description": "Retrieve the current failover health of each enabled destination: whether it is in rotation, out of rotation, being tested or recovering, since when and until when. Health is only tracked while failover is enabled with at least one `ENFORCE` rule; otherwise the list is empty. While fewer than two destinations with different origins are enabled, every destination is `HEALTHY`, because there is now…",
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "Load balancer identifier",
+          "schema": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        }
+      ],
+      "body": null,
+      "bodyRequired": false,
+      "permissions": ["LOAD_BALANCER:READ"]
+    },
+    {
+      "id": "listLoadBalancerHealthEventsV3",
+      "method": "GET",
+      "path": "/load-balancers/{id}/health-events",
+      "tag": "Load balancers",
+      "summary": "List load balancer health events",
+      "description": "Retrieve the failover history of a load balancer, newest first: every time a destination was taken out of rotation, tested, brought back or marked healthy, and when an `OBSERVE` rule or the built-in check would have taken one out. Events are kept for 30 days, also after failover is turned off.",
+      "params": [
+        {
+          "name": "limit",
+          "in": "query",
+          "required": false,
+          "description": "Maximum number of items per page",
+          "schema": {
+            "type": "integer",
+            "default": 25,
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        {
+          "name": "offset",
+          "in": "query",
+          "required": false,
+          "description": "Number of items to skip",
+          "schema": {
+            "type": "integer",
+            "default": 0,
+            "minimum": 0,
+            "maximum": 10000
+          }
+        },
+        {
+          "name": "destination_id",
+          "in": "query",
+          "required": false,
+          "description": "Return only the events of this destination",
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "Load balancer identifier",
+          "schema": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        }
+      ],
+      "body": null,
+      "bodyRequired": false,
+      "permissions": ["LOAD_BALANCER:READ"]
     },
     {
       "id": "listObjectStoragesV3",
@@ -9613,7 +10021,7 @@
       "path": "/static-sites",
       "tag": "Static sites",
       "summary": "Create static site",
-      "description": "Create a new static site from a Git repository. No deployment is started - trigger the first one with the Deploy Static Site endpoint. If Sevalla cannot access the Git repository, the request fails with a 400 error that explains why and links to the page where access can be granted (for example the repository access settings of the GitHub App used by Sevalla). The company needs a valid payment me…",
+      "description": "Create a new static site from a Git repository. No deployment is started - trigger the first one with the Deploy Static Site endpoint. If Sevalla cannot access the Git repository, the request fails with a 400 error that explains why and links to the page where access can be granted (for example the company's Git connections page, where owners and admins connect or share the repository). The compa…",
       "params": [],
       "body": {
         "type": "object",
@@ -9696,14 +10104,14 @@
           },
           "allow_deploy_paths": {
             "type": "array",
-            "description": "Glob patterns for file paths that trigger a deployment. When set, only commits touching these paths trigger auto deploy. Mutually exclusive with ignore_deploy_paths.",
+            "description": "Glob patterns for file paths that trigger a deployment. When set, only commits touching these paths trigger auto deploy. Mutually exclusive with ignore_deploy_paths. At most 50 patterns of up to 200 …",
             "items": {
               "type": "string"
             }
           },
           "ignore_deploy_paths": {
             "type": "array",
-            "description": "Glob patterns for file paths to exclude from deployment triggers. Commits that only touch ignored paths will not trigger auto deploy. Mutually exclusive with allow_deploy_paths.",
+            "description": "Glob patterns for file paths to exclude from deployment triggers. Commits that only touch ignored paths will not trigger auto deploy. Mutually exclusive with allow_deploy_paths. At most 50 patterns o…",
             "items": {
               "type": "string"
             }
@@ -9838,14 +10246,14 @@
           },
           "allow_deploy_paths": {
             "type": "array",
-            "description": "Glob patterns for file paths that trigger a deployment. When set, only commits touching these paths trigger auto deploy. Mutually exclusive with ignore_deploy_paths.",
+            "description": "Glob patterns for file paths that trigger a deployment. When set, only commits touching these paths trigger auto deploy. Mutually exclusive with ignore_deploy_paths. At most 50 patterns of up to 200 …",
             "items": {
               "type": "string"
             }
           },
           "ignore_deploy_paths": {
             "type": "array",
-            "description": "Glob patterns for file paths to exclude from deployment triggers. Commits that only touch ignored paths will not trigger auto deploy. Mutually exclusive with allow_deploy_paths.",
+            "description": "Glob patterns for file paths to exclude from deployment triggers. Commits that only touch ignored paths will not trigger auto deploy. Mutually exclusive with allow_deploy_paths. At most 50 patterns o…",
             "items": {
               "type": "string"
             }
@@ -10192,6 +10600,41 @@
             "maximum": 5000
           }
         },
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "Static site identifier",
+          "schema": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        {
+          "name": "deployment_id",
+          "in": "path",
+          "required": true,
+          "description": "Deployment identifier",
+          "schema": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        }
+      ],
+      "body": null,
+      "bodyRequired": false,
+      "permissions": ["STATIC_SITE:READ"]
+    },
+    {
+      "id": "getStaticSiteDeploymentMetricsV3",
+      "method": "GET",
+      "path": "/static-sites/{id}/deployments/{deployment_id}/metrics",
+      "tag": "Static sites",
+      "summary": "Get static site deployment build metrics",
+      "description": "Retrieve the memory, CPU and network a static site deployment's build used, measured every 20 seconds from the start of the build until the deployment finished (or until now while it is still running), together with the build's memory and CPU limits. `out_of_memory` tells you whether the build ran out of memory, which often fails a build with an unclear error. Measurements are kept for one month:…",
+      "params": [
         {
           "name": "id",
           "in": "path",
