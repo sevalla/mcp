@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.1.1](https://github.com/sevalla/mcp/compare/v2.1.0...v2.1.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* sync the v3 spec for load balancer failover, database TLS CA replacement and build metrics ([#53](https://github.com/sevalla/mcp/issues/53)) ([71445ce](https://github.com/sevalla/mcp/commit/71445cea13985975119c1a7d28b357f799dbc107))
+
 ## [2.1.0](https://github.com/sevalla/mcp/compare/v2.0.0...v2.1.0) (2026-11-27)
 
 
