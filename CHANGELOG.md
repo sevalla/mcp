@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.1.1](https://github.com/sevalla/mcp/compare/v2.1.0...v2.1.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* rebuild on Node.js 26.15.1 (CVE-2026-143945) ([#55](https://github.com/sevalla/mcp/issues/55)) ([4e1ac3b](https://github.com/sevalla/mcp/commit/4e1ac3b5a6e3b426b5f1124ce1b3d049592aaa80))
+* sync the v3 spec for load balancer failover, database TLS CA replacement and build metrics ([#53](https://github.com/sevalla/mcp/issues/53)) ([71445ce](https://github.com/sevalla/mcp/commit/71445cea13985975119c1a7d28b357f799dbc107))
+
 ## [2.1.0](https://github.com/sevalla/mcp/compare/v2.0.0...v2.1.0) (2026-11-27)
 
 
